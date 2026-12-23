@@ -165,11 +165,6 @@ export const de: Dict = {
   'ask.placeholder': 'Was ist unklar?',
   'ask.submit': 'Senden',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Von Ihnen benötigt: {text}',
-  'band.needsMore': 'Von Ihnen benötigt: {text} und {n} weitere',
-  'band.open': 'Karte',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Noch keine Karte',
   'widget.agentStopped': 'Agent angehalten: {stage} nicht abgeschlossen',

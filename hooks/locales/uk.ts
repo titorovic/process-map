@@ -204,11 +204,6 @@ export const uk: Dict = {
   'ask.placeholder': 'Що незрозуміло?',
   'ask.submit': 'Надіслати',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Потрібно від вас: {text}',
-  'band.needsMore': 'Потрібно від вас: {text} і ще {n}',
-  'band.open': 'Карта',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Карти ще немає',
   'widget.agentStopped': 'агент зупинився: {stage} не закрито',

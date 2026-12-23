@@ -158,11 +158,6 @@ export const ja: Dict = {
   'ask.placeholder': 'どこがわかりにくいですか？',
   'ask.submit': '送信',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': '要対応: {text}',
-  'band.needsMore': '要対応: {text} ほか{n}件',
-  'band.open': 'マップ',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'マップなし',
   'widget.agentStopped': 'エージェント停止: {stage}が未完了',

@@ -158,11 +158,6 @@ export const ko: Dict = {
   'ask.placeholder': '어떤 점이 궁금한가요?',
   'ask.submit': '보내기',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': '확인 필요: {text}',
-  'band.needsMore': '확인 필요: {text} 외 {n}건',
-  'band.open': '진행 맵',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': '맵 없음',
   'widget.agentStopped': '에이전트 멈춤: {stage} 단계가 닫히지 않음',

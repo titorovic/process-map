@@ -148,7 +148,7 @@ export type NeedOf = {
   stage?: Stage
 }
 
-/** Every request to the user, the panel's and the band's alike: the session's, then each task's. */
+/** Every request to the user: the session's, then each task's. */
 const needsOfAll = (b: Board, l: Live, first?: Task): NeedOf[] => {
   const ofTask = (tk: Task): NeedOf[] => {
     const own = openNeeds(tk)
@@ -973,31 +973,6 @@ export const register: Register = (on, options) => {
     } catch {
       return next(e)
     }
-  })
-
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey) return next(e)
-    await readLang($)
-    const l = await read($, live)
-    // The form shows itself; everything else the panel lists is here too.
-    const needs = needsOfAll(await read($, board), l)
-      .filter(n => n.kind !== 'form')
-      .map(n => n.text)
-    if (!needs.length) return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const first = needs[0] ?? ''
-
-    return (
-      <Box gap="sm">
-        <Text color="warning">
-          ⏸{' '}
-          {needs.length > 1
-            ? i18n.t('band.needsMore', { text: first, n: needs.length - 1 })
-            : i18n.t('band.needs', { text: first })}
-        </Text>
-        <Button key="open-map" label={i18n.t('band.open')} onPress={() => void $.ui.open({ id: PANE, title: title() }).catch(() => undefined)} />
-      </Box>
-    )
   })
 
   // Right after a press that opens or folds a card (unless the window is at the top), the desktop pane

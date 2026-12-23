@@ -158,11 +158,6 @@ export const zh: Dict = {
   'ask.placeholder': '哪里不清楚？',
   'ask.submit': '发送',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': '待你处理：{text}',
-  'band.needsMore': '待你处理：{text}，另有 {n} 项',
-  'band.open': '进度图',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': '暂无进度图',
   'widget.agentStopped': '代理已停止：{stage}未结束',

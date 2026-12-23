@@ -188,11 +188,6 @@ export const ru: Dict = {
   'ask.placeholder': 'Что неясно?',
   'ask.submit': 'Отправить',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Нужно от вас: {text}',
-  'band.needsMore': 'Нужно от вас: {text} и ещё {n}',
-  'band.open': 'Карта',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Карты пока нет',
   'widget.agentStopped': 'агент остановился: {stage} не закрыт',

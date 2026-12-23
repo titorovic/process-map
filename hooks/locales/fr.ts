@@ -161,11 +161,6 @@ export const fr: Dict = {
   'ask.placeholder': 'Qu’est-ce qui n’est pas clair\u202f?',
   'ask.submit': 'Envoyer',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Attendu de vous\u00a0: {text}',
-  'band.needsMore': 'Attendu de vous\u00a0: {text} et {n} de plus',
-  'band.open': 'Carte',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Pas encore de carte',
   'widget.agentStopped': 'agent arrêté\u00a0: {stage} non fermée',

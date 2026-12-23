@@ -57,8 +57,7 @@ with `--safe-mode` or `--bare`, or where your organization's policy turns them o
 ![A finished task: what happened while you were away, the goal, the result and every decision](docs/finished.png)
 
 - **Needed from you**, at the top: an open form, a permission request, the agent's requests and stages that wait
-  for you, across all tasks of the chat. A new request pulses until you have seen it. The same requests (except a
-  form, which shows itself) appear as a line above the prompt.
+  for you, across all tasks of the chat. A new request pulses until you have seen it.
 - **While you were away**: after 10 minutes without a message from you, up to six latest events of the task, each
   opening its stage; changed stages carry a blue dot.
 - **The task's head**: what the agent is doing now (working, background agents working, waiting for you, stopped,
@@ -101,6 +100,19 @@ The map lives in the session's state, so it survives compaction and resume. When
 state file (`STATUS.md`, a task's own `README.md`…), a copy is written to `progress.json` in that file's folder,
 and a later session restores the map from there. One folder holds one task's map: give each task a folder of its
 own.
+
+## Try it
+
+Three prompts that show the map at work, in any project:
+
+- *"Add an export button to the settings page. Plan it in stages, build the parts in parallel with subagents and
+  keep the process map current."* — stages, substages side by side, subagents under the stage they work for.
+- *"Review the changes on this branch in up to three rounds and fix what each round finds."* — a review loop with
+  its rounds and the remarks of each.
+- *"Compare three ways to cache these API calls and ask me to pick one before you build it."* — the agent's
+  findings as a decision with the alternatives turned down, and your choice waiting at the top of the map.
+
+For a task already under way, `/map sync` asks the agent to draw its map.
 
 ## What it changes in a session
 

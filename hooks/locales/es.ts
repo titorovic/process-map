@@ -161,11 +161,6 @@ export const es: Dict = {
   'ask.placeholder': '¿Qué no está claro?',
   'ask.submit': 'Enviar',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Pendiente de ti: {text}',
-  'band.needsMore': 'Pendiente de ti: {text} y {n} más',
-  'band.open': 'Mapa',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Aún no hay mapa',
   'widget.agentStopped': 'agente detenido: {stage} sin cerrar',

@@ -161,11 +161,6 @@ export const pt: Dict = {
   'ask.placeholder': 'O que não ficou claro?',
   'ask.submit': 'Enviar',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Precisa de você: {text}',
-  'band.needsMore': 'Precisa de você: {text} e mais {n}',
-  'band.open': 'Mapa',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Ainda sem mapa',
   'widget.agentStopped': 'agente parado: {stage} não fechada',

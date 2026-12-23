@@ -183,11 +183,6 @@ export const cs: Dict = {
   'ask.placeholder': 'Co je nejasné?',
   'ask.submit': 'Odeslat',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Potřeba od vás: {text}',
-  'band.needsMore': 'Potřeba od vás: {text} a další {n}',
-  'band.open': 'Mapa',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'Zatím bez mapy',
   'widget.agentStopped': 'agent se zastavil: fáze {stage} neuzavřena',

@@ -234,12 +234,6 @@ export const en = {
   'ask.placeholder': 'What is unclear?',
   'ask.submit': 'Send',
 
-  // ── The band above the prompt ───────────────────────────────────────────────
-  'band.needs': 'Needed from you: {text}',
-  'band.needsMore': 'Needed from you: {text} and {n} more',
-  /** The button that opens the panel. */
-  'band.open': 'Map',
-
   // ── The small widget ────────────────────────────────────────────────────────
   'widget.noMap': 'No map yet',
   'widget.agentStopped': 'agent stopped: {stage} not closed',
