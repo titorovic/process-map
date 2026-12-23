@@ -30,16 +30,18 @@ import type { Board, Stage } from '../types'
 
 const TOOL = 'mcp__process-map__progress'
 
-/** The tests written against the Russian interface run with it; the English ones say so. */
-const RU = { options: { language: 'ru' } } as const
+/** The pane tests run with the interface in English; a test of another language says so. */
 const EN = { options: { language: 'en' } } as const
+
+/** A text taken from a locale table, as a pattern that matches it literally. */
+const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const PANE = {
   plugin: 'process-map',
   component: 'Pane',
   requestId: 'process-map',
   props: {
-    title: 'Ход работы',
+    title: 'Work progress',
     isFocused: false,
     bodyColumns: 56,
     placement: 'dock',
@@ -51,21 +53,21 @@ const PANE = {
 const PLAN = {
   op: 'plan',
   task: 'guide',
-  title: 'Руководство пользователя',
-  goal: 'короткое руководство по новой функции',
+  title: 'User guide',
+  goal: 'a short guide to the new feature',
   result: 'docs/guide/',
   stages: [
-    { id: 'research', name: 'Ресерч' },
-    { id: 'draft', name: 'Черновик v1' },
-    { id: 'review', name: 'Ревью черновика', cycle: true, maxRounds: 3 },
-    { id: 'facts', name: 'Сверка фактов' },
-    { id: 'variants', name: 'Варианты макета' },
-    { id: 'pick', name: 'Ваш выбор варианта' },
+    { id: 'research', name: 'Research' },
+    { id: 'draft', name: 'Draft v1' },
+    { id: 'review', name: 'Draft review', cycle: true, maxRounds: 3 },
+    { id: 'facts', name: 'Fact check' },
+    { id: 'variants', name: 'Layout options' },
+    { id: 'pick', name: 'Your pick' },
   ],
 } as const
 
 test('the model: missed stages, cycles, off-plan, mirror path', () => {
-  setLang('ru')
+  setLang('en')
   let b: Board = { tasks: [] }
   const step = (i: Parameters<typeof apply>[1], at: number) => {
     const r = apply(b, i, at)
@@ -74,17 +76,17 @@ test('the model: missed stages, cycles, off-plan, mirror path', () => {
     return r
   }
   step({ ...PLAN, stages: [...PLAN.stages] }, 1)
-  step({ op: 'stage', id: 'research', status: 'done', text: 'нашли 14 источников' }, 2)
+  step({ op: 'stage', id: 'research', status: 'done', text: 'found 14 sources' }, 2)
   step({ op: 'stage', id: 'review', status: 'run' }, 3)
-  // «Черновик v1» was never marked: the start of the review shows it missed.
+  // «Draft v1» was never marked: the start of the review shows it missed.
   expect(b.tasks[0]?.stages[1]?.status).toBe('missed')
   step({ op: 'round', id: 'review', verdict: 'REVISE', issues: 10 }, 4)
   step({ op: 'round', id: 'review', verdict: 'REVISE', issues: 7 }, 5)
   step({ op: 'round', id: 'review', verdict: 'PASS', point: true }, 6)
   expect(b.tasks[0]?.stages[2]?.cycle?.rounds.length).toBe(3)
-  const off = step({ op: 'stage', id: 'templates', name: 'Ресерч шаблонов', status: 'run' }, 7)
+  const off = step({ op: 'stage', id: 'templates', name: 'Template research', status: 'run' }, 7)
   expect(off.feed[0]?.isWarn).toBe(true)
-  // Missed «Черновик v1», off-plan «Ресерч шаблонов», and the review it closed without a mark.
+  // Missed «Draft v1», off-plan «Template research», and the review it closed without a mark.
   expect(deviations(b.tasks[0]!)).toBe(3)
   expect(apply(b, { op: 'stage', id: 'x' }, 8).isError).toBe(true)
   expect(mirrorPath('C:\\a\\b\\README.md')).toBe('C:/a/b/progress.json')
@@ -94,7 +96,7 @@ test('the model: missed stages, cycles, off-plan, mirror path', () => {
   expect(mirrorPath('C:/a/b/progress.json')).toBe('C:/a/b/progress.json')
 })
 
-test('the agent marks its work and the pane draws it, on desktop and terminal', RU, async ($, on) => {
+test('the agent marks its work and the pane draws it, on desktop and terminal', EN, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000_000 })
   on('command.register', () => ({ value: { command: 'map' } }))
   on('tool.register', () => ({ value: { tool: 'progress' } }))
@@ -110,50 +112,50 @@ test('the agent marks its work and the pane draws it, on desktop and terminal', 
     return $.tool.call({ tool: TOOL, tool_use_id: `t${Math.random()}`, ...input } as never)
   }
   await call({ ...PLAN })
-  await call({ op: 'stage', id: 'research', status: 'done', text: '3 агента, 14 источников' })
-  await call({ op: 'stage', id: 'draft', status: 'done', text: 'первая версия готова' })
+  await call({ op: 'stage', id: 'research', status: 'done', text: '3 agents, 14 sources' })
+  await call({ op: 'stage', id: 'draft', status: 'done', text: 'first version ready' })
   await call({ op: 'stage', id: 'review', status: 'run' })
   await call({ op: 'round', id: 'review', verdict: 'REVISE', issues: 6 })
-  await call({ op: 'note', kind: 'decision', text: 'точечная проверка вместо 4-го круга', why: 'осталось 5 major', rejected: 'полный круг', by: 'agent' })
+  await call({ op: 'note', kind: 'decision', text: 'a spot check in place of round 4', why: '5 major left', rejected: 'a full round', by: 'agent' })
   await call({ op: 'stage', id: 'variants', status: 'run' })
-  await call({ op: 'note', kind: 'need', text: 'выбрать вариант макета' })
+  await call({ op: 'note', kind: 'need', text: 'pick a layout option' })
 
   for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect(await ui.find({ type: 'Text', text: /Руководство пользователя/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /! 2 отклонения/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /! пропущен/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Нужно от вас · 1/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /выбрать вариант макета/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^СЕЙЧАС$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Агент ждёт вас/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /User guide/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /! 2 deviations/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /! missed/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Needed from you · 1/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /pick a layout option/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^NOW$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /The agent is waiting for you/ })).toBeDefined()
     // A card with nothing inside does not open: no button, no arrow.
     expect(await ui.find({ key: 'open:s:guide:pick' })).toBeUndefined()
     expect(await ui.find({ key: 'open:s:guide:research' })).toBeDefined()
     // The missed stage says why when opened; the card stays open from the first surface.
     if (surface === 'desktop') await ui.press({ key: 'open:s:guide:facts' })
-    expect(await ui.find({ type: 'Text', text: /пропущен без отметки/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /missed: never marked/ })).toBeDefined()
     await ui.unmount()
   }
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   // The request block's sign breathes in a frame: drawn as a plain picture it pulls the window up.
   const sign = (await ui.find({ type: 'Svg' })) as { props?: { isInteractive?: boolean; alt?: string } } | undefined
-  expect(sign?.props?.alt).toBe('ждёт вас')
+  expect(sign?.props?.alt).toBe('waiting for you')
   expect(sign?.props?.isInteractive).toBe(true)
   await ui.press({ key: 'open:s:guide:review' })
-  expect(await ui.find({ type: 'Text', text: /почему: осталось 5 major/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Круг 1 · REVISE/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /why: 5 major left/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Round 1 · REVISE/ })).toBeDefined()
   // A need row opens the card where the request lives.
   await ui.press({ key: 'need:i:guide:variants:0' })
-  expect(await ui.find({ type: 'Text', text: /НУЖНО ОТ ВАС/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /закрыт без отметки/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /NEEDED FROM YOU/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /closed without a mark/ })).toBeDefined()
   // Pressed again, it folds what it opened.
   await ui.press({ key: 'need:i:guide:variants:0~1' })
-  expect(await ui.find({ type: 'Text', text: /^НУЖНО ОТ ВАС/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^NEEDED FROM YOU/ })).toBeUndefined()
   await ui.unmount()
 })
 
-test('«Поясни» sends the row to the agent, and its answer shows under the row', RU, async ($, on) => {
+test('«Explain» sends the row to the agent, and its answer shows under the row', EN, async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   const sent: string[] = []
   on('command.register', () => ({ value: { command: 'map' } }))
@@ -171,16 +173,16 @@ test('«Поясни» sends the row to the agent, and its answer shows under th
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   await ui.press({ key: 'q:s:guide:research' })
-  await ui.input({ key: 'ex:s:guide:research', text: 'что значит ресерч тут?', submit: true } as never)
+  await ui.input({ key: 'ex:s:guide:research', text: 'what does research mean here?', submit: true } as never)
   expect(sent[0]).toContain('row="s:guide:research"')
-  expect(await ui.find({ type: 'Text', text: /поясняю…/ })).toBeDefined()
-  await $.tool.call({ tool: TOOL, tool_use_id: 'x', op: 'explain', row: 's:guide:research', text: 'сбор материалов для руководства' } as never)
-  expect(await ui.find({ type: 'Text', text: /сбор материалов для руководства/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /поясняю…/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /explaining…/ })).toBeDefined()
+  await $.tool.call({ tool: TOOL, tool_use_id: 'x', op: 'explain', row: 's:guide:research', text: 'gathering material for the guide' } as never)
+  expect(await ui.find({ type: 'Text', text: /gathering material for the guide/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /explaining…/ })).toBeUndefined()
   await ui.unmount()
 })
 
-test('a card opens with its parts closed, and /map opens the map in its default view', RU, async ($, on) => {
+test('a card opens with its parts closed, and /map opens the map in its default view', EN, async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   on('command.register', () => ({ value: { command: 'map' } }))
   on('tool.register', () => ({ value: { tool: 'progress' } }))
@@ -192,38 +194,38 @@ test('a card opens with its parts closed, and /map opens the map in its default 
   await call({
     op: 'plan',
     task: 'fold',
-    title: 'Сворачивание',
+    title: 'Folding',
     stages: [
-      { id: 'proto', name: 'Прототип' },
-      { id: 'p1', name: 'Тесты', parent: 'proto' },
-      { id: 'p2', name: 'Обзор', parent: 'proto' },
+      { id: 'proto', name: 'Prototype' },
+      { id: 'p1', name: 'Tests', parent: 'proto' },
+      { id: 'p2', name: 'Overview', parent: 'proto' },
     ],
   })
-  await call({ op: 'stage', id: 'p1', status: 'done', text: 'тесты прошли' })
-  await call({ op: 'note', id: 'p1', kind: 'answer', text: 'ответ-внутри-p1' })
+  await call({ op: 'stage', id: 'p1', status: 'done', text: 'tests passed' })
+  await call({ op: 'note', id: 'p1', kind: 'answer', text: 'answer-inside-p1' })
   await call({ op: 'stage', id: 'p2', status: 'run' })
-  await call({ op: 'note', id: 'proto', kind: 'status', text: 'заметка этапа' })
+  await call({ op: 'note', id: 'proto', kind: 'status', text: 'stage note' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   // The live stage lists its substages, closed.
-  expect(await ui.find({ type: 'Text', text: /^Тесты$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /ответ-внутри-p1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^Tests$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /answer-inside-p1/ })).toBeUndefined()
   await ui.press({ key: 'open:s:fold:p1' })
-  expect(await ui.find({ type: 'Text', text: /ответ-внутри-p1/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /answer-inside-p1/ })).toBeDefined()
   // Opening the stage's own card folds what was open inside it.
   await ui.press({ key: 'open:s:fold:proto' })
-  expect(await ui.find({ type: 'Text', text: /заметка этапа/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /ответ-внутри-p1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /stage note/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /answer-inside-p1/ })).toBeUndefined()
   // /map starts from the default view.
   await ui.press({ key: 'open:s:fold:p1~1' })
-  expect(await ui.find({ type: 'Text', text: /ответ-внутри-p1/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /answer-inside-p1/ })).toBeDefined()
   await $.command.run({ command: 'map', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as never)
-  expect(await ui.find({ type: 'Text', text: /ответ-внутри-p1/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /заметка этапа/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /answer-inside-p1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /stage note/ })).toBeUndefined()
   await ui.unmount()
 })
 
-test('an empty map asks the agent to keep one, and /map sync does the same', RU, async ($, on) => {
+test('an empty map asks the agent to keep one, and /map sync does the same', EN, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000_000 })
   const sent: string[] = []
   on('command.register', () => ({ value: { command: 'map' } }))
@@ -237,14 +239,14 @@ test('an empty map asks the agent to keep one, and /map sync does the same', RU,
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Карты пока нет/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /No map yet/ })).toBeDefined()
   await ui.press({ key: 'refresh' })
-  expect(sent[0]).toContain('Сверь карту')
+  expect(sent[0]).toContain('Check the progress map')
 
   const r = await $.command.run({ command: 'map', args: 'sync', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as never)
   await clock.advance(10)
-  expect(sent[1]).toContain('Сверь карту')
-  expect(JSON.stringify(r)).toContain('пересмотреть')
+  expect(sent[1]).toContain('Check the progress map')
+  expect(JSON.stringify(r)).toContain('asked the agent to build it or review it')
   await $.command.run({ command: 'map', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as never)
   await clock.advance(10)
   expect(sent.length).toBe(2)
@@ -252,7 +254,7 @@ test('an empty map asks the agent to keep one, and /map sync does the same', RU,
 })
 
 test('the model: side-by-side substages, checks of a plan, drops, backfill, renames, skills, the board fit', () => {
-  setLang('ru')
+  setLang('en')
   let b: Board = { tasks: [] }
   const ok = (i: Parameters<typeof apply>[1], at: number) => {
     const r = apply(b, i, at)
@@ -264,13 +266,13 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
   const plan = {
     op: 'plan' as const,
     task: 'pages',
-    title: 'Страницы сайта',
+    title: 'Site pages',
     stages: [
-      { id: 'pages', name: 'Страницы сайта', parallel: true },
-      { id: 'home', name: 'Главная', parent: 'pages' },
-      { id: 'catalog', name: 'Каталог', parent: 'pages' },
-      { id: 'contacts', name: 'Контакты', parent: 'pages' },
-      { id: 'texts', name: 'Тексты' },
+      { id: 'pages', name: 'Site pages', parallel: true },
+      { id: 'home', name: 'Home', parent: 'pages' },
+      { id: 'catalog', name: 'Catalog', parent: 'pages' },
+      { id: 'contacts', name: 'Contacts', parent: 'pages' },
+      { id: 'texts', name: 'Texts' },
     ],
   }
   ok(plan, 1)
@@ -293,7 +295,7 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
 
   // Plain stages: a neighbour with an agent at work is not closed; one closed by the map comes back with no «return».
   b = { tasks: [] }
-  ok({ op: 'plan', task: 'seq', title: 'Подряд', stages: [{ id: 'a', name: 'А' }, { id: 'b', name: 'Б' }, { id: 'c', name: 'В' }] }, 1)
+  ok({ op: 'plan', task: 'seq', title: 'In sequence', stages: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }] }, 1)
   ok({ op: 'stage', id: 'a', status: 'run' }, 2)
   b = attachAgent(b, { key: 'x', label: 'worker', status: 'run', startedAt: 2 })
   ok({ op: 'stage', id: 'b', status: 'run' }, 3)
@@ -308,16 +310,16 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
   expect(apply(b, { op: 'stage', id: 'zzz', status: 'run' }, 6).reply).toContain('Stages: a, b, c')
   const bad = (stages: { id: string; name: string; parent?: string }[]) =>
     apply(b, { op: 'plan', task: 'seq', stages }, 6).isError
-  expect(bad([{ id: 'a', name: 'А' }, { id: 'a', name: 'А2' }])).toBe(true)
-  expect(bad([{ id: 'a', name: 'А', parent: 'q' }])).toBe(true)
-  expect(bad([{ id: 'a', name: 'А' }, { id: 'b', name: 'Б', parent: 'a' }, { id: 'c', name: 'В', parent: 'b' }])).toBe(true)
+  expect(bad([{ id: 'a', name: 'A' }, { id: 'a', name: 'A2' }])).toBe(true)
+  expect(bad([{ id: 'a', name: 'A', parent: 'q' }])).toBe(true)
+  expect(bad([{ id: 'a', name: 'A' }, { id: 'b', name: 'B', parent: 'a' }, { id: 'c', name: 'C', parent: 'b' }])).toBe(true)
   expect(apply(b, { op: 'stage', id: 'c', status: 'done' }, 6).isError).toBe(true)
 
   // need_done with no id looks in every stage; one that matches nothing is refused.
-  ok({ op: 'note', id: 'a', kind: 'need', text: 'войти в аккаунт' }, 7)
-  ok({ op: 'note', kind: 'need_done', text: 'войти' }, 8)
+  ok({ op: 'note', id: 'a', kind: 'need', text: 'sign in to the account' }, 7)
+  ok({ op: 'note', kind: 'need_done', text: 'sign in' }, 8)
   expect(st('a').items[0]?.isDone).toBe(true)
-  expect(apply(b, { op: 'note', kind: 'need_done', text: 'нет такого' }, 9).isError).toBe(true)
+  expect(apply(b, { op: 'note', kind: 'need_done', text: 'no such request' }, 9).isError).toBe(true)
 
   // A rename keeps the history; a drop shows as skipped and is no deviation; backfill sets a status as it stands.
   ok(
@@ -325,12 +327,12 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
       op: 'plan',
       task: 'seq',
       stages: [
-        { id: 'a2', name: 'А новое', from: 'a' },
-        { id: 'b', name: 'Б' },
-        { id: 'c', name: 'В' },
-        { id: 'd', name: 'Г', status: 'done', text: 'сделано до карты' },
+        { id: 'a2', name: 'A renamed', from: 'a' },
+        { id: 'b', name: 'B' },
+        { id: 'c', name: 'C' },
+        { id: 'd', name: 'D', status: 'done', text: 'done before the map' },
       ],
-      drop: [{ id: 'c', reason: 'не нужен после решения' }],
+      drop: [{ id: 'c', reason: 'not needed after the decision' }],
     },
     10,
   )
@@ -342,22 +344,22 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
 
   // A skill's stages: the ones the plan left out come in at their place; the agent's own stay.
   const { stages: skill } = parseSkillStages(
-    'текст\n```map-stages\nintro: Вводная\nresearch: Ресерч {optional}\nreview: Ревью {cycle, max=3}\n  check: Проверка\nfinal: Итог\n```\n',
+    'text\n```map-stages\nintro: Intro\nresearch: Research {optional}\nreview: Review {cycle, max=3}\n  check: Check\nfinal: Summary\n```\n',
   )
   expect(skill.map(x => x.id).join(',')).toBe('intro,research,review,check,final')
   expect(skill[2]?.maxRounds).toBe(3)
   expect(skill[3]?.parent).toBe('review')
   const merged = withSkillStages(
     [
-      { id: 'intro', name: 'Вводная' },
-      { id: 'mine', name: 'Своё' },
-      { id: 'final', name: 'Итог' },
+      { id: 'intro', name: 'Intro' },
+      { id: 'mine', name: 'Our own' },
+      { id: 'final', name: 'Summary' },
     ],
     skill,
   )
   expect(merged.defs.map(x => x.id).join(',')).toBe('intro,research,review,check,mine,final')
   b = { tasks: [], skill: { name: 'demo-skill', stages: skill, at: 0 } }
-  const r = ok({ op: 'plan', task: 'demo', title: 'Демо', stages: [{ id: 'intro', name: 'Вводная' }, { id: 'final', name: 'Итог' }], drop: [{ id: 'research', reason: 'всё известно' }] }, 1)
+  const r = ok({ op: 'plan', task: 'demo', title: 'Demo', stages: [{ id: 'intro', name: 'Intro' }, { id: 'final', name: 'Summary' }], drop: [{ id: 'research', reason: 'all of it is known' }] }, 1)
   expect(r.reply).toContain('Added from the skill')
   expect(st('research').status).toBe('skipped')
   expect(st('review').isFromSkill).toBe(true)
@@ -383,7 +385,7 @@ test('the model: side-by-side substages, checks of a plan, drops, backfill, rena
   expect(failed.tasks[0]?.stages[0]?.agents[0]?.status).toBe('failed')
 })
 
-test('the map file: another task is not written over, a broken one is put aside, a subagent may not mark', RU, async ($, on) => {
+test('the map file: another task is not written over, a broken one is put aside, a subagent may not mark', EN, async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   const files = new Map<string, string>()
   const norm = (x: string) => x.replace(/\\/g, '/')
@@ -406,36 +408,36 @@ test('the map file: another task is not written over, a broken one is put aside,
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const call = (input: Record<string, unknown>) => $.tool.call({ tool: TOOL, tool_use_id: `t${Math.random()}`, ...input } as never)
 
-  await call({ op: 'plan', task: 'one', title: 'Первая', file: 'C:/r/a/README.md', stages: [{ id: 's', name: 'S' }] })
+  await call({ op: 'plan', task: 'one', title: 'First', file: 'C:/r/a/README.md', stages: [{ id: 's', name: 'S' }] })
   // Written in one step: the file holds the task, no temporary file is left.
   expect(JSON.parse(files.get('C:/r/a/progress.json') ?? '{}').id).toBe('one')
   expect(files.has('C:/r/a/progress.json.tmp')).toBe(false)
   // Another task on the same file is refused, with the id to pass.
-  const other = await call({ op: 'plan', task: 'two', title: 'Вторая', file: 'C:/r/a/README.md', stages: [{ id: 's', name: 'S' }] })
+  const other = await call({ op: 'plan', task: 'two', title: 'Second', file: 'C:/r/a/README.md', stages: [{ id: 's', name: 'S' }] })
   expect(JSON.stringify(other)).toContain('holds the map of task')
   expect(JSON.parse(files.get('C:/r/a/progress.json') ?? '{}').id).toBe('one')
   // A plan with no task id picks up the one in the file.
-  files.set('C:/r/b/progress.json', JSON.stringify({ id: 'old', title: 'Старая', stages: [{ id: 'x', name: 'X', status: 'done' }] }))
+  files.set('C:/r/b/progress.json', JSON.stringify({ id: 'old', title: 'Old', stages: [{ id: 'x', name: 'X', status: 'done' }] }))
   await call({ op: 'plan', file: 'C:/r/b/README.md' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /^Старая$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Old$/ })).toBeDefined()
   await ui.unmount()
   // A file the map did not write is never changed or moved: the call is refused.
   files.set('C:/r/c/progress.json', '{not json')
-  const foreign = await call({ op: 'plan', task: 'new', title: 'Новая', file: 'C:/r/c/README.md', stages: [{ id: 's', name: 'S' }] })
+  const foreign = await call({ op: 'plan', task: 'new', title: 'New', file: 'C:/r/c/README.md', stages: [{ id: 's', name: 'S' }] })
   expect(JSON.stringify(foreign)).toContain('not a map this mod wrote')
   expect(files.get('C:/r/c/progress.json')).toBe('{not json')
   files.set('C:/r/e/progress.json', JSON.stringify({ name: 'someone-else', version: '1.0.0' }))
-  await call({ op: 'plan', task: 'new', title: 'Новая', file: 'C:/r/e/STATUS.md', stages: [{ id: 's', name: 'S' }] })
+  await call({ op: 'plan', task: 'new', title: 'New', file: 'C:/r/e/STATUS.md', stages: [{ id: 's', name: 'S' }] })
   expect(JSON.parse(files.get('C:/r/e/progress.json') ?? '{}').name).toBe('someone-else')
   // A .json the agent names as the state file stays as it is: the map goes to progress.json beside it.
   files.set('C:/r/f/package.json', '{"name":"app"}')
-  await call({ op: 'plan', task: 'pkg', title: 'Пакет', file: 'C:/r/f/package.json', stages: [{ id: 's', name: 'S' }] })
+  await call({ op: 'plan', task: 'pkg', title: 'Package', file: 'C:/r/f/package.json', stages: [{ id: 's', name: 'S' }] })
   expect(files.get('C:/r/f/package.json')).toBe('{"name":"app"}')
   expect(JSON.parse(files.get('C:/r/f/progress.json') ?? '{}').kind).toBe('process-map')
   // A map of the mod's own that cannot be read is put aside, and the task starts afresh.
   files.set('C:/r/g/progress.json', JSON.stringify({ kind: 'process-map', id: 7 }))
-  const fresh = await call({ op: 'plan', task: 'newer', title: 'Новее', file: 'C:/r/g/README.md', stages: [{ id: 's', name: 'S' }] })
+  const fresh = await call({ op: 'plan', task: 'newer', title: 'Newer', file: 'C:/r/g/README.md', stages: [{ id: 's', name: 'S' }] })
   expect(JSON.stringify(fresh)).toContain('broken')
   expect([...files.keys()].some(k => k.startsWith('C:/r/g/progress.broken-'))).toBe(true)
   expect(JSON.parse(files.get('C:/r/g/progress.json') ?? '{}').id).toBe('newer')
@@ -444,7 +446,7 @@ test('the map file: another task is not written over, a broken one is put aside,
   expect(JSON.stringify(sub)).toContain('main agent')
 })
 
-test('side-by-side substages: agents under their own stage, no false alarms, slim pills, a compact widget', RU, async ($, on) => {
+test('side-by-side substages: agents under their own stage, no false alarms, slim pills, a compact widget', EN, async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   on('command.register', () => ({ value: { command: 'map' } }))
   on('tool.register', () => ({ value: { tool: 'progress' } }))
@@ -458,12 +460,12 @@ test('side-by-side substages: agents under their own stage, no false alarms, sli
   await call({
     op: 'plan',
     task: 'pages',
-    title: 'Страницы сайта',
+    title: 'Site pages',
     stages: [
-      { id: 'pages', name: 'Страницы сайта', parallel: true },
-      { id: 'home', name: 'Главная', parent: 'pages' },
-      { id: 'catalog', name: 'Каталог', parent: 'pages' },
-      { id: 'texts', name: 'Тексты' },
+      { id: 'pages', name: 'Site pages', parallel: true },
+      { id: 'home', name: 'Home', parent: 'pages' },
+      { id: 'catalog', name: 'Catalog', parent: 'pages' },
+      { id: 'texts', name: 'Texts' },
     ],
   })
   await call({ op: 'stage', id: 'home', status: 'run' })
@@ -472,25 +474,27 @@ test('side-by-side substages: agents under their own stage, no false alarms, sli
   await $.agent.spawn({ tool_use_id: 'u2', description: 'Build the catalog page', subagentType: 'general-purpose', prompt: 'x' } as never)
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /без отметки/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /возврат/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /агент работает/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /Работают агенты: 2/ })).toBeDefined()
+  // No «unmarked» pill and no «closed without a mark» / «missed: never marked» note.
+  expect(await ui.find({ type: 'Text', text: /unmarked|without a mark|never marked/ })).toBeUndefined()
+  // No «reopened» pill and no «went back to» / «back to» note.
+  expect(await ui.find({ type: 'Text', text: /reopened|back to/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /agent working/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /2 agents working/ })).toBeDefined()
   // The list of agents is in the substage's card, not under the parent.
-  expect(await ui.find({ type: 'Text', text: /АГЕНТЫ В РАБОТЕ/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /AGENTS AT WORK/ })).toBeUndefined()
   await ui.press({ key: 'open:s:pages:home' })
   expect(await ui.find({ type: 'Text', text: /Build the home page/ })).toBeDefined()
-  // The signs are folded under «Знаки».
-  expect(await ui.find({ type: 'Text', text: /цикл ревью/ })).toBeUndefined()
+  // The signs are folded under «Legend».
+  expect(await ui.find({ type: 'Text', text: /review loop/ })).toBeUndefined()
   await ui.unmount()
 
   const w = await $.ui.mount({ ...PANE, surface: 'desktop', props: { ...PANE.props, placement: 'widget' } } as never)
-  expect(await w.find({ type: 'Text', text: /^Страницы сайта$/ })).toBeDefined()
-  expect(await w.find({ type: 'Text', text: /^ВПЕРЕДИ$/ })).toBeUndefined()
+  expect(await w.find({ type: 'Text', text: /^Site pages$/ })).toBeDefined()
+  expect(await w.find({ type: 'Text', text: /^AHEAD$/ })).toBeUndefined()
   await w.unmount()
 })
 
-test('what changed while you were away, an agent that stopped, and another task of the chat', RU, async ($, on) => {
+test('what changed while you were away, an agent that stopped, and another task of the chat', EN, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000_000 })
   on('command.register', () => ({ value: { command: 'map' } }))
   on('tool.register', () => ({ value: { tool: 'progress' } }))
@@ -500,38 +504,38 @@ test('what changed while you were away, an agent that stopped, and another task 
   on('prompt.submit', (_, e) => ({ text: e.text }) as never)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const call = (input: Record<string, unknown>) => $.tool.call({ tool: TOOL, tool_use_id: `t${Math.random()}`, ...input } as never)
-  await call({ op: 'plan', task: 'one', title: 'Первая задача', stages: [{ id: 'a', name: 'Сбор' }, { id: 'b', name: 'Сборка' }] })
+  await call({ op: 'plan', task: 'one', title: 'First task', stages: [{ id: 'a', name: 'Gathering' }, { id: 'b', name: 'Build' }] })
   await call({ op: 'stage', id: 'a', status: 'run' })
-  await $.prompt.submit({ text: 'я тут' } as never)
+  await $.prompt.submit({ text: 'I am here' } as never)
   await clock.advance(20 * 60_000)
-  await call({ op: 'stage', id: 'a', status: 'done', text: 'собрали всё' })
+  await call({ op: 'stage', id: 'a', status: 'done', text: 'gathered everything' })
   await call({ op: 'stage', id: 'b', status: 'run' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Пока вас не было/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /«Сбор» готово/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /While you were away/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /“Gathering” done/ })).toBeDefined()
   // The agent is idle with a stage open and nothing asked of you: the top says so instead of «nothing needed».
-  expect(await ui.find({ type: 'Text', text: /Агент остановился, этап не закрыт/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /The agent stopped with a stage open/ })).toBeDefined()
   // Its sign is in a frame too, as every sign at the top of the pane.
   const halt = (await ui.find({ type: 'Svg' })) as { props?: { isInteractive?: boolean; alt?: string } } | undefined
-  expect(halt?.props?.alt).toBe('пропущен')
+  expect(halt?.props?.alt).toBe('missed')
   expect(halt?.props?.isInteractive).toBe(true)
-  expect(await ui.find({ type: 'Text', text: /От вас сейчас ничего не нужно/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Nothing is needed from you now/ })).toBeUndefined()
   await ui.press({ key: 'away-hide' })
-  expect(await ui.find({ type: 'Text', text: /Пока вас не было/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /While you were away/ })).toBeUndefined()
 
   // A second task: the first one waits under «other tasks», and opening it says where the agent is.
-  await call({ op: 'plan', task: 'two', title: 'Вторая задача', stages: [{ id: 'x', name: 'Икс' }] })
+  await call({ op: 'plan', task: 'two', title: 'Second task', stages: [{ id: 'x', name: 'X' }] })
   await ui.press({ key: 'others' })
   await ui.press({ key: 'task:one' })
-  expect(await ui.find({ type: 'Text', text: /Агент сейчас в «Вторая задача»/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^Первая задача$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /The agent is now in “Second task”/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^First task$/ })).toBeDefined()
   await ui.press({ key: 'back' })
-  expect(await ui.find({ type: 'Text', text: /^Вторая задача$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Second task$/ })).toBeDefined()
   await ui.unmount()
 })
 
-test('reminders: a form answered while a stage waits; a skill brings its stages into the plan', RU, async ($, on) => {
+test('reminders: a form answered while a stage waits; a skill brings its stages into the plan', EN, async ($, on) => {
   mock.clock(on, { now: 1_000_000 })
   on('command.register', () => ({ value: { command: 'map' } }))
   on('tool.register', () => ({ value: { tool: 'progress' } }))
@@ -545,23 +549,23 @@ test('reminders: a form answered while a stage waits; a skill brings its stages 
 
   const sk = await $.skill.prompt({
     skill: 'demo-skill',
-    text: 'Шаги.\n```map-stages\nintro: Вводная\nproto: Прототип\nfinal: Итог\n```\nДальше текст.',
+    text: 'Steps.\n```map-stages\nintro: Intro\nproto: Prototype\nfinal: Summary\n```\nMore text follows.',
     frontmatter: {},
     source: 'user',
   } as never)
   expect(sk.text).toContain('Process map stages of this skill')
   expect(sk.text).not.toContain('```map-stages')
-  const plan = await call({ op: 'plan', task: 'demo', title: 'Демо', stages: [{ id: 'intro', name: 'Вводная' }, { id: 'mine', name: 'Моё' }] })
+  const plan = await call({ op: 'plan', task: 'demo', title: 'Demo', stages: [{ id: 'intro', name: 'Intro' }, { id: 'mine', name: 'Mine' }] })
   expect(JSON.stringify(plan)).toContain('Added from the skill')
 
-  await call({ op: 'stage', id: 'intro', status: 'wait', text: 'выбрать основу' })
+  await call({ op: 'stage', id: 'intro', status: 'wait', text: 'pick a base' })
   // What the model reads after the result: a plugin's own `$.tool.call` drops it, so the run is asked directly.
-  const r = await $.tool.run({ tool: 'AskUserQuestion', tool_use_id: 'q1', questions: [{ question: 'Основа?', header: 'Основа' }] } as never)
+  const r = await $.tool.run({ tool: 'AskUserQuestion', tool_use_id: 'q1', questions: [{ question: 'Which base?', header: 'Base' }] } as never)
   expect(JSON.stringify(r)).toContain('waits for the user')
 })
 
 test('the model: a stage the map closed and the agent takes up again loses its «closed without a mark»', () => {
-  setLang('ru')
+  setLang('en')
   let b: Board = { tasks: [] }
   const ok = (i: Parameters<typeof apply>[1], at: number) => {
     const r = apply(b, i, at)
@@ -569,16 +573,16 @@ test('the model: a stage the map closed and the agent takes up again loses its �
     b = r.board
   }
   const stages = [
-    { id: 'pages', name: 'Страницы сайта' },
-    { id: 'design', name: 'Новый дизайн' },
+    { id: 'pages', name: 'Site pages' },
+    { id: 'design', name: 'New design' },
   ]
-  ok({ op: 'plan', task: 'p', title: 'Сайт', stages }, 1)
+  ok({ op: 'plan', task: 'p', title: 'Site', stages }, 1)
   ok({ op: 'stage', id: 'design', status: 'run' }, 2)
   ok({ op: 'stage', id: 'pages', status: 'run' }, 3)
   const st = () => b.tasks[0]!.stages.find(x => x.id === 'design')!
   expect(isClosedByMap(st())).toBe(true)
   // Set waiting again through a new plan, as «/map sync» does: no stale flag, no deviation.
-  ok({ op: 'plan', task: 'p', title: 'Сайт', stages: [stages[0]!, { ...stages[1]!, status: 'wait', text: 'посмотрите макет' }] }, 4)
+  ok({ op: 'plan', task: 'p', title: 'Site', stages: [stages[0]!, { ...stages[1]!, status: 'wait', text: 'look at the layout' }] }, 4)
   expect(st().status).toBe('wait')
   expect(isClosedByMap(st())).toBe(false)
   expect(deviations(b.tasks[0]!)).toBe(0)
@@ -638,7 +642,7 @@ test('the model: a parent whose substages still work is not closed by the map, a
 })
 
 test('clock times: start of a stage at work, start and end of a done one, the day when not today', () => {
-  setLang('ru')
+  setLang('en')
   const local = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).getTime()
   const now = local(23, 10, 0)
   let b: Board = { tasks: [] }
@@ -649,19 +653,19 @@ test('clock times: start of a stage at work, start and end of a done one, the da
   }
   step({ ...PLAN, stages: [...PLAN.stages] }, local(22, 23, 30))
   step({ op: 'stage', id: 'research', status: 'run' }, local(22, 23, 40))
-  step({ op: 'stage', id: 'research', status: 'done', text: 'нашли 14 источников' }, local(23, 0, 15))
-  // «Черновик v1» was marked done with no run: it began at the mark before it.
-  step({ op: 'stage', id: 'draft', status: 'done', text: 'v1 готов' }, local(23, 9, 5))
+  step({ op: 'stage', id: 'research', status: 'done', text: 'found 14 sources' }, local(23, 0, 15))
+  // «Draft v1» was marked done with no run: it began at the mark before it.
+  step({ op: 'stage', id: 'draft', status: 'done', text: 'v1 ready' }, local(23, 9, 5))
   step({ op: 'stage', id: 'review', status: 'run' }, local(23, 9, 12))
   const [research, draft, review, memory] = b.tasks[0]!.stages
-  expect(timesText(research!, now)).toBe('23:40, 22.12 – 00:15')
+  expect(timesText(research!, now)).toBe('23:40, Dec 22 – 00:15')
   expect(timesText(draft!, now)).toBe('00:15 – 09:05')
-  expect(timesText(review!, now)).toBe('с 09:12')
+  expect(timesText(review!, now)).toBe('from 09:12')
   expect(timesText(memory!, now)).toBeUndefined()
   expect(clockOf(local(23, 7, 3), now)).toBe('07:03')
   // A return keeps the start and drops the end until it is done again.
   step({ op: 'stage', id: 'research', status: 'run' }, local(23, 9, 30))
-  expect(timesText(b.tasks[0]!.stages[0]!, now)).toBe('с 23:40, 22.12')
+  expect(timesText(b.tasks[0]!.stages[0]!, now)).toBe('from 23:40, Dec 22')
   // A stage set done in the plan after the fact shows no made-up times.
   step({ ...PLAN, stages: [...PLAN.stages.map(x => (x.id === 'pick' ? { ...x, status: 'done' as const } : x))] }, local(23, 9, 40))
   expect(timesText(b.tasks[0]!.stages.find(x => x.id === 'pick')!, now)).toBeUndefined()
@@ -681,7 +685,7 @@ test('languages: plural forms, the language a setting names, every table complet
   // The mod's own option wins; with `auto`, Claude Code's `language` setting, then the system's locale, then English.
   expect(resolveLang('ru', 'English', 'en-US')).toBe('ru')
   expect(resolveLang('auto', 'Russian', 'en-US')).toBe('ru')
-  expect(resolveLang('auto', 'русский', undefined)).toBe('ru')
+  expect(resolveLang('auto', 'russian', undefined)).toBe('ru')
   expect(resolveLang('auto', 'pt-BR', 'en-US')).toBe('pt')
   expect(resolveLang('auto', 'Brazilian Portuguese', undefined)).toBe('pt')
   expect(resolveLang('auto', '简体中文', undefined)).toBe('zh')
@@ -722,7 +726,7 @@ test('clock times in English: the time stays 24-hour, the date and the words com
   expect(timesText(stage({ endedAt: local(23, 9, 40) }), now)).toBe('until 09:40')
   expect(timesText(stage({ startedAt: local(22, 23, 40), endedAt: local(23, 0, 15) }), now)).toBe('23:40, Dec 22 – 00:15')
   setLang('ru')
-  expect(timesText(stage({ endedAt: local(23, 9, 40) }), now)).toBe('до 09:40')
+  expect(timesText(stage({ endedAt: local(23, 9, 40) }), now)).toBe(ru['clock.until'].replace('{time}', '09:40'))
   expect(timesText(stage({ startedAt: local(22, 23, 40), endedAt: local(23, 0, 15) }), now)).toBe('23:40, 22.12 – 00:15')
 })
 
@@ -847,8 +851,8 @@ test('the pane in English: heads, pills, sections, the request, the log, the leg
   await drawn(ui, /explaining…/)
   await ui.unmount()
 
-  // /map sync answers in English and still takes the Russian word.
-  const r = await $.command.run({ command: 'map', args: 'сверь', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as never)
+  // /map refresh, the other word for sync, answers in English.
+  const r = await $.command.run({ command: 'map', args: 'refresh', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } } as never)
   await clock.advance(10)
   expect(JSON.stringify(r)).toContain('asked the agent to build it or review it')
   expect(sent[2]).toContain('Check the progress map')
@@ -863,7 +867,7 @@ test('auto: the language Claude Code’s own setting names', { options: { langua
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^Карты пока нет/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: new RegExp(`^${literal(ru['empty.text'])}`) })).toBeDefined()
   await ui.unmount()
 })
 
@@ -888,28 +892,30 @@ test('a map saved by 0.4 opens: a decision by «po» is yours, its Russian log s
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', (_, e) => $.tool.run(e))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  // The log entry as the map wrote it then, in Russian: from the Russian table, for a stage named X.
+  const oldLog = `✓ ${ru['feed.done'].replace('{stage}', ru['common.quoted'].replace('{text}', 'X'))}`
   files.set(
     'C:/r/old/progress.json',
     JSON.stringify({
       v: 1,
       id: 'old',
-      title: 'Старая задача',
+      title: 'Old task',
       updatedAt: 1_000_000,
       lastMarkAt: 1_000_000,
-      stages: [{ id: 'x', name: 'Икс', status: 'done', agents: [], items: [{ kind: 'decision', text: 'так и делаем', by: 'po', at: 1 }] }],
-      feed: [{ at: 1, text: '✓ «Икс» готово', stage: 'x' }],
+      stages: [{ id: 'x', name: 'X', status: 'done', agents: [], items: [{ kind: 'decision', text: 'we go with this', by: 'po', at: 1 }] }],
+      feed: [{ at: 1, text: oldLog, stage: 'x' }],
     }),
   )
   await $.tool.call({ tool: TOOL, tool_use_id: 'p', op: 'plan', file: 'C:/r/old/README.md' } as never)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   await ui.press({ key: 'open:s:old:x' })
-  expect(await ui.find({ type: 'Text', text: /^Your call: так и делаем$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Your call: we go with this$/ })).toBeDefined()
   await ui.press({ key: 'feed:old' })
-  expect(await ui.find({ type: 'Text', text: /ago · ✓ «Икс» готово$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: new RegExp(`ago · ${literal(oldLog)}$`) })).toBeDefined()
   await ui.unmount()
 })
 
-test('a task taken up again comes back whole when the chat already holds five', RU, async ($, on) => {
+test('a task taken up again comes back whole when the chat already holds five', EN, async ($, on) => {
   mock.clock(on, { now: 2_000_000 })
   const files = new Map<string, string>()
   const norm = (x: string) => x.replace(/\\/g, '/')
@@ -938,12 +944,12 @@ test('a task taken up again comes back whole when the chat already holds five', 
       v: 1,
       kind: 'process-map',
       id: 'old',
-      title: 'Давняя',
+      title: 'Earlier task',
       updatedAt: 1,
       lastMarkAt: 1,
       stages: [
-        { id: 'a', name: 'А', status: 'done', agents: [], items: [] },
-        { id: 'b', name: 'Б', status: 'run', agents: [], items: [] },
+        { id: 'a', name: 'A', status: 'done', agents: [], items: [] },
+        { id: 'b', name: 'B', status: 'run', agents: [], items: [] },
       ],
     }),
   )

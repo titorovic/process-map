@@ -129,7 +129,7 @@ const NAMES: Record<string, Lang> = {
   한국어: 'ko',
 }
 
-/** A language named in free text: "Russian", "русский", "Brazilian Portuguese", "pt-BR", "zh_CN"… */
+/** A language named in free text: "Russian", "Brazilian Portuguese", "pt-BR", "zh_CN"… */
 function langOfText(x: unknown): Lang | undefined {
   if (typeof x !== 'string') return undefined
   const s = x.trim().toLowerCase()
@@ -139,7 +139,7 @@ function langOfText(x: unknown): Lang | undefined {
   // A code such as `ru`, `pt-BR`, `zh_Hans_CN`.
   const code = /^([a-z]{2,3})(?:[-_][a-z0-9]+)*$/.exec(s)
   if (code && isLang(code[1])) return code[1]
-  // A name among other words: "Brazilian Portuguese", "简体中文", "русский язык".
+  // A name among other words: "Brazilian Portuguese", "简体中文".
   for (const word of s.split(/[^\p{L}]+/u)) {
     const hit = NAMES[word]
     if (hit) return hit

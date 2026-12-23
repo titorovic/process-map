@@ -1,7 +1,7 @@
 {
   "name": "process-map",
   "displayName": "Process map",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "A live progress panel for Claude Code: the agent's plan as stages, review loops, subagents, decisions with their reasons and what waits for your input, beside the chat.",
   "author": {
     "name": "Vjaceslav Titorovic",

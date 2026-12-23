@@ -652,7 +652,7 @@ let langRead: Promise<void> | undefined
 
 /**
  * With the option at `auto`, the interface speaks the language Claude Code's own `language` setting names (free
- * text: "Russian", "русский", "pt-BR"), else the system's: read once, as soon as `$` is at hand, before the first
+ * text: "Russian", "pt-BR"), else the system's: read once, as soon as `$` is at hand, before the first
  * drawing. An option set to a language needs no read.
  */
 function readLang($: EngineInterface): Promise<void> {
@@ -722,8 +722,8 @@ export const register: Register = (on, options) => {
     // The map opens in its default view: the path to the current stage, nothing else open.
     await update($, ui, x => ({ ...x, expanded: [], cycles: [], explain: undefined }))
     await $.ui.open({ id: PANE, title: title() })
-    // The words earlier versions took stay accepted in every language.
-    if (/^(sync|refresh|сверь|обнови(ть)?)$/i.test(e.args.trim())) {
+    // /map sync (or /map refresh) asks the agent to draw the map or review it.
+    if (/^(sync|refresh)$/i.test(e.args.trim())) {
       // A command's own hook may not submit a prompt (it would wait on the turn the command holds): a moment later.
       $.clock.after(0, () => void $.prompt.submit({ text: refreshText(), wait: false }).catch(() => undefined))
       return { text: i18n.t('command.syncReply') }

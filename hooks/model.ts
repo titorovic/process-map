@@ -974,7 +974,7 @@ export function clockOf(at: number, now: number): string {
   return i18n.t('clock.withDate', { time: hm, date })
 }
 
-/** «09:12 – 09:40» for a done stage, «с 09:12» ("from 09:12") for one at work, nothing for one ahead. */
+/** «09:12 – 09:40» for a done stage, «from 09:12» for one at work, nothing for one ahead. */
 export function timesText(s: Stage, now: number): string | undefined {
   const { start, end } = stageTimes(s)
   if (end !== undefined) {
