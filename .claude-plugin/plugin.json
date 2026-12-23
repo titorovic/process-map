@@ -1,0 +1,52 @@
+{
+  "name": "process-map",
+  "displayName": "Process map",
+  "version": "0.6.3",
+  "description": "A live progress panel for Claude Code: the agent's plan as stages, review loops, subagents, decisions with their reasons and what waits for your input, beside the chat.",
+  "author": {
+    "name": "Vjaceslav Titorovic",
+    "url": "https://www.linkedin.com/in/titorovic/"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/titorovic/process-map",
+  "repository": "https://github.com/titorovic/process-map",
+  "icon": "./.claude-plugin/icon.png",
+  "engines": {
+    "claude-code": ">=2.1.355"
+  },
+  "keywords": [
+    "progress",
+    "panel",
+    "dashboard",
+    "workflow",
+    "visualization",
+    "subagents",
+    "human-in-the-loop",
+    "agent",
+    "mod",
+    "claude-code-mod"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "The language of the map's interface. auto: the language set in Claude Code's own `language` setting, else the system's; English when neither is one the map speaks.",
+      "options": [
+        "auto",
+        "en",
+        "zh",
+        "cs",
+        "fr",
+        "de",
+        "ja",
+        "ko",
+        "pt",
+        "ru",
+        "es",
+        "uk"
+      ],
+      "default": "auto"
+    }
+  }
+}

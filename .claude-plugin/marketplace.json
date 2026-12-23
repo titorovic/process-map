@@ -1,0 +1,13 @@
+{
+  "name": "process-map",
+  "description": "A live progress panel for Claude Code: the agent's plan as stages, review loops, subagents, decisions with their reasons and what waits for your input, beside the chat.",
+  "owner": {
+    "name": "Vjaceslav Titorovic"
+  },
+  "plugins": [
+    {
+      "name": "process-map",
+      "source": "./"
+    }
+  ]
+}
