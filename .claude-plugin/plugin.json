@@ -1,8 +1,8 @@
 {
   "name": "process-map",
   "displayName": "Process map",
-  "version": "0.6.5",
-  "description": "A live progress panel for Claude Code: the agent's plan as stages, review loops, subagents, decisions with their reasons and what waits for your input, beside the chat.",
+  "version": "1.0.0",
+  "description": "A live map of a long product task beside the chat: the plan as stages, your decisions and the agent's with their reasons, what changed while you were away and what waits for your call. For researching, designing and specifying features with Claude Code.",
   "author": {
     "name": "Vjaceslav Titorovic",
     "url": "https://www.linkedin.com/in/titorovic/"
@@ -15,14 +15,16 @@
     "claude-code": ">=2.1.355"
   },
   "keywords": [
+    "product-management",
+    "product-design",
+    "planning",
+    "decision-log",
+    "context",
     "progress",
     "panel",
-    "dashboard",
-    "workflow",
     "visualization",
-    "subagents",
+    "workflow",
     "human-in-the-loop",
-    "agent",
     "mod",
     "claude-code-mod"
   ],

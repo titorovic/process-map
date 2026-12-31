@@ -1,6 +1,10 @@
-// The interface's language: the words come from the tables in ./locales, English the source and the fallback.
-// A new language is one file in ./locales (`export const xx: Dict = { ... }`, translated from en.ts) and one line
-// in `DICTS` below.
+// The interface's language: the words come from the tables in ./locales, one per language, English the source.
+// Every language the map speaks has a table with every key (the type `Dict` checks it).
+// Adding a language takes: its table in ./locales (`export const xx: Dict = { ... }`, translated from en.ts, every
+// key, with the plural forms the language has); its import below; its code in `Lang` and in `LANGS`; its table in
+// `DICTS`; its plural rule in `pluralCategory` where it is not English's; its names in `NAMES`, as people write it in
+// Claude Code's `language` setting; and its code in the `language` option's `options` in .claude-plugin/plugin.json
+// (there `auto` and English come first, the others in the alphabetical order of their English names).
 import { en } from './locales/en'
 import { ru } from './locales/ru'
 import { uk } from './locales/uk'
@@ -15,7 +19,7 @@ import { ko } from './locales/ko'
 
 export type Lang = 'en' | 'ru' | 'uk' | 'cs' | 'de' | 'fr' | 'es' | 'pt' | 'ja' | 'zh' | 'ko'
 
-/** Every language the setting offers, in its order; those without a table yet speak English. */
+/** Every language the map speaks, English first; the `language` option offers the same codes (in another order). */
 export const LANGS: readonly Lang[] = ['en', 'ru', 'uk', 'cs', 'de', 'fr', 'es', 'pt', 'ja', 'zh', 'ko']
 
 /** The forms of a word that changes with a number: `other` always, the rest as the language needs. */
@@ -33,7 +37,7 @@ export type Dict = { [K in keyof En]: En[K] extends string ? string : Plural }
 /** The English table read as a Dict: a malformed entry in it fails here. */
 const EN: Dict = en
 
-/** The tables there are; a language with none falls back to English. */
+/** Every language's table. A table may not lack a key; were one to, English would stand in for it. */
 const DICTS: Partial<Record<Lang, Partial<Dict>>> = { en: EN, ru, uk, cs, de, fr, es, pt, ja, zh, ko }
 
 let current: Lang = 'en'
@@ -41,8 +45,6 @@ let current: Lang = 'en'
 export const setLang = (lang: Lang): void => {
   current = lang
 }
-
-export const getLang = (): Lang => current
 
 const isLang = (x: unknown): x is Lang => typeof x === 'string' && (LANGS as readonly string[]).includes(x)
 
